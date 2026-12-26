@@ -3,14 +3,14 @@
 /************************************************************************
  * @description Scroll Flow is a lightweight utility that enhances mouse scrolling with smoother movement, improved responsiveness, and refined acceleration behavior for a more natural navigation experience.
  * @author Melo (melo@meloprofessional.com)
- * @date 2026/11/15
+ * @date 2026/12/26
  * @releasedate 2025/05/06
- * @version 3.6.1.114
+ * @version 3.6.1.116
  ***********************************************************************/
 
 AppName := "Scroll Flow"
 ;@Ahk2Exe-Let U_AppName = %A_PriorLine%
-AppVersion := "3.6.1.114"
+AppVersion := "3.6.1.117"
 ;@Ahk2Exe-Let U_Version = %A_PriorLine%
 AppDescription := '"Scroll Flow is a lightweight utility that enhances mouse scrolling with smoother movement, improved responsiveness, and refined acceleration behavior for a more natural navigation experience."'
 ;@endregion
@@ -90,9 +90,9 @@ if IsSet(FirstRun) && FirstRun {
  */
 
 
-if IsSet(FirstRun) && FirstRun && !A_Args.Length {
-	ShowKineticGUI()
-}
+;if IsSet(FirstRun) && FirstRun && !A_Args.Length {
+;	ShowKineticGUI()
+;}
 
 ;if Settings.UseHotKey {
 ;    SetScrollLockState "On"
@@ -131,21 +131,9 @@ SyncEngineFromSettings() {
     ; 1. Pull the raw config values loaded into 'Settings' object
     GlobalActiveProfile := Settings.ActiveProfile
 
-	; 1.1 update default exclusion list	
-	if IsSet(FirstRun) && FirstRun {
-;		Settings.Exclusions .= ",_1.exe,stremio-shell-ng.exe"
-		Settings.Exclusions .= ExclusionsUpdate
-		SaveINI()
-	}
-    
-    ; 2. Parse the CSV exclusions string into a fast look-up Map
-    LiveExclusionMap.Clear()
-    loop parse, Settings.Exclusions, "," {
-        clean := StrLower(Trim(A_LoopField))
-        if (clean != "")
-            LiveExclusionMap[clean] := true
-    }
-    
+	; 2 update default exclusion list
+	ApplyExclusionMigrations()
+
     ; 3. Safely update Custom profile configurations
         if Settings.HasOwnProp("Custom_BaseSpeed")
             Profiles["Custom"].BaseSpeed := (Settings.Custom_BaseSpeed)
@@ -155,6 +143,62 @@ SyncEngineFromSettings() {
             Profiles["Custom"].SpeedBoost := (Settings.Custom_SpeedBoost)
     
     ApplyProfile(GlobalActiveProfile)
+}
+
+ApplyExclusionMigrations() {
+	global Settings, DefaultExclusions, ExclusionSeedVersion, LiveExclusionMap
+
+	; 1. Load existing user exclusions into a case-insensitive Map
+	userMap := Map()
+	userMap.CaseSense := false
+	if Settings.HasOwnProp("Exclusions") && (Settings.Exclusions != "" && Settings.Exclusions != 0) {
+		for _, item in StrSplit(String(Settings.Exclusions), ",") {
+			clean := StrLower(Trim(item))
+			if (clean != "")
+				userMap[clean] := true
+		}
+	}
+
+	; 2. Determine seeded version (handles legacy FirstRun/ExclusionsUpdate customers too)
+	appliedVer := Settings.HasOwnProp("ExclusionsSeededVer") ? Integer(Settings.ExclusionsSeededVer) : 0
+
+	changed := false
+
+	; First-time setup or customer upgrading from an older seed version
+	if (appliedVer < ExclusionSeedVersion) {
+		for _, exeName in DefaultExclusions {
+			clean := StrLower(Trim(exeName))
+			if (clean != "" && !userMap.Has(clean)) {
+				userMap[clean] := true
+				changed := true
+			}
+		}
+		Settings.ExclusionsSeededVer := ExclusionSeedVersion
+		changed := true
+	}
+
+	; 3. Rebuild LiveExclusionMap (engine source of truth)
+	LiveExclusionMap.Clear()
+	LiveExclusionMap.CaseSense := false
+	outList := []
+	for exeName, _ in userMap {
+		LiveExclusionMap[exeName] := true
+		outList.Push(exeName)
+	}
+
+	; 4. Persist only when migrated
+	if changed {
+		Settings.Exclusions := outList.Length ? JoinArray(outList, ",") : ""
+		if IsSet(SaveINI)
+			SaveINI()
+	}
+}
+
+JoinArray(arr, delim := ",") {
+	out := ""
+	for i, v in arr
+		out .= (i > 1 ? delim : "") v
+	return out
 }
 
 ApplyProfile(profileName) {

@@ -18,7 +18,7 @@ Settings.ActiveProfile := "Default"
 Settings.TrayIconClick := false
 Settings.UseHotKey := true
 Settings.HotKey := "ScrollLock"
-Settings.Exclusions := "mspaint.exe,powertoys.exe,steamwebhelper.exe,voicemeeter8x64.exe,whatsapp.root.exe,olk.exe,OpenWith.exe,mstsc.exe,photos.exe,powertoys.exe,anydesk.exe,vmconnect.exe"
+Settings.Exclusions := ""
 Settings.Custom_BaseSpeed :=        1.03
 Settings.Custom_BrakingFriction :=  0.10
 Settings.Custom_SpeedBoost :=       1.16
@@ -39,6 +39,28 @@ global Profiles := Map(
 )
 
 ProfileNames := ["Slow", "Precise", "Delicate", "Default", "Fast", "Dry", "Wet", "Custom"]
+
+;ExclusionsUpdate := ",unigetui.exe,stremio-shell-ng.exe,intelgraphicssoftware.exe"
+global DefaultExclusions := [
+    "mspaint.exe",
+    "powertoys.exe",
+    "steamwebhelper.exe",
+    "voicemeeter8x64.exe",
+    "whatsapp.root.exe",
+    "olk.exe",
+    "OpenWith.exe",
+    "mstsc.exe",
+    "photos.exe",
+    "anydesk.exe",
+    "vmconnect.exe",
+    "unigetui.exe",
+    "stremio-shell-ng.exe",
+    "intelgraphicssoftware.exe",
+	"EpicGamesLauncher.exe"
+]
+
+global ExclusionSeedVersion := 3
+
 ;@endregion
 
 ;ResetSettings       := Settings.Clone()
@@ -62,7 +84,8 @@ SaveToINI.Push("Settings.ActiveProfile",
     "Settings.Exclusions",
     "Settings.Custom_BaseSpeed",
     "Settings.Custom_BrakingFriction",
-    "Settings.Custom_SpeedBoost")     ; add more to INI file
+    "Settings.Custom_SpeedBoost",
+	"Settings.ExclusionsSeededVer")     ; add more to INI file
 
 if App.HasOwnProp("GitHubRepo")
 	SaveToINI.Push("App.UpdateAuto", "App.UpdateFrequencyDays", "App.UpdateLastCheck")
@@ -71,9 +94,6 @@ if (IsSet(INIManager) && (SaveToINI != [])) {
 	IsSet(LoadINI) ? LoadINI() : 0
 }
 ;@endregion
-
-ExclusionsUpdate := ",unigetui.exe,stremio-shell-ng.exe,intelgraphicssoftware.exe"
-
 
 if !(Settings.TrayIconClick == 0 || Settings.TrayIconClick == 1) ; back compatibility
 {
