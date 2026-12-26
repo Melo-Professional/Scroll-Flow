@@ -5,7 +5,7 @@
  * @author Melo (melo@meloprofessional.com)
  * @date 2026/12/26
  * @releasedate 2025/05/06
- * @version 3.6.1.116
+ * @version 3.6.1.117
  ***********************************************************************/
 
 AppName := "Scroll Flow"
